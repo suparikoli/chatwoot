@@ -5,6 +5,36 @@ require 'rails_helper'
 RSpec.describe Inbox do
   let!(:inbox) { create(:inbox) }
 
+  describe '#captain_active?' do
+    let(:captain_assistant) { create(:captain_assistant, account: inbox.account) }
+    let(:exhausted_usage_limits) { { captain: { responses: { current_available: 0 } } } }
+
+    before do
+      create(:captain_inbox, captain_assistant: captain_assistant, inbox: inbox)
+      allow(inbox.account).to receive(:usage_limits).and_return(exhausted_usage_limits)
+    end
+
+    context 'when self-hosted' do
+      before do
+        allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(false)
+      end
+
+      it 'keeps Captain active when cloud response credits are exhausted' do
+        expect(inbox.captain_active?).to be(true)
+      end
+    end
+
+    context 'when on Chatwoot Cloud' do
+      before do
+        allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(true)
+      end
+
+      it 'deactivates Captain when response credits are exhausted' do
+        expect(inbox.captain_active?).to be(false)
+      end
+    end
+  end
+
   describe 'member_ids_with_assignment_capacity' do
     let!(:inbox_member_1) { create(:inbox_member, inbox: inbox) }
     let!(:inbox_member_2) { create(:inbox_member, inbox: inbox) }
