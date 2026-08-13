@@ -19,8 +19,6 @@ module Enterprise::Inbox
   private
 
   def more_responses?
-    return true unless ChatwootApp.chatwoot_cloud?
-
     account.usage_limits[:captain][:responses][:current_available].positive?
   end
 

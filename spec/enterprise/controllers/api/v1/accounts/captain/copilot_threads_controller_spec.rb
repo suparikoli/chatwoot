@@ -87,6 +87,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotThreads', type: :request do
 
       context 'with valid params' do
         it 'returns error when usage limit is exceeded' do
+          allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(true)
           account.limits = { captain_responses: 2 }
           account.custom_attributes = { captain_responses_usage: 2 }
           account.save!

@@ -7,11 +7,13 @@ RSpec.describe Inbox do
 
   describe '#captain_active?' do
     let(:captain_assistant) { create(:captain_assistant, account: inbox.account) }
-    let(:exhausted_usage_limits) { { captain: { responses: { current_available: 0 } } } }
 
     before do
       create(:captain_inbox, captain_assistant: captain_assistant, inbox: inbox)
-      allow(inbox.account).to receive(:usage_limits).and_return(exhausted_usage_limits)
+      inbox.account.update!(
+        limits: { captain_responses: 100 },
+        custom_attributes: inbox.account.custom_attributes.merge('captain_responses_usage' => 100)
+      )
     end
 
     context 'when self-hosted' do
@@ -19,7 +21,7 @@ RSpec.describe Inbox do
         allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(false)
       end
 
-      it 'keeps Captain active when cloud response credits are exhausted' do
+      it 'keeps Captain active when recorded response usage reaches the Cloud limit' do
         expect(inbox.captain_active?).to be(true)
       end
     end

@@ -82,7 +82,36 @@ RSpec.describe Account, type: :model do
     let(:assistant) { create(:captain_assistant, account: account) }
 
     before do
+      allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(true)
       create(:installation_config, name: 'ACCOUNT_AGENTS_LIMIT', value: 20)
+    end
+
+    describe 'when self-hosted' do
+      before do
+        allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(false)
+        account.update!(
+          limits: { captain_documents: 100, captain_responses: 100 },
+          custom_attributes: account.custom_attributes.merge(
+            'captain_documents_usage' => 100_001,
+            'captain_responses_usage' => 100_001
+          )
+        )
+      end
+
+      it 'does not apply Captain credit limits' do
+        expect(account.usage_limits[:captain]).to eq(
+          documents: {
+            total_count: ChatwootApp.max_limit,
+            current_available: ChatwootApp.max_limit,
+            consumed: 100_001
+          },
+          responses: {
+            total_count: ChatwootApp.max_limit,
+            current_available: ChatwootApp.max_limit,
+            consumed: 100_001
+          }
+        )
+      end
     end
 
     describe 'when captain limits are configured' do

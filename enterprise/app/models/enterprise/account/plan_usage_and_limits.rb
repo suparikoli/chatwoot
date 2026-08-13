@@ -57,8 +57,6 @@ module Enterprise::Account::PlanUsageAndLimits # rubocop:disable Metrics/ModuleL
   private
 
   def get_captain_limits(type)
-    total_count = captain_monthly_limit[type.to_s].to_i
-
     consumed = if type == :documents
                  custom_attributes[CAPTAIN_DOCUMENTS_USAGE].to_i || 0
                else
@@ -66,6 +64,16 @@ module Enterprise::Account::PlanUsageAndLimits # rubocop:disable Metrics/ModuleL
                end
 
     consumed = 0 if consumed.negative?
+
+    unless ChatwootApp.chatwoot_cloud?
+      return {
+        total_count: ChatwootApp.max_limit,
+        current_available: ChatwootApp.max_limit,
+        consumed: consumed
+      }
+    end
+
+    total_count = captain_monthly_limit[type.to_s].to_i
 
     {
       total_count: total_count,
